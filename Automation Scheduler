@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Journey to Automation Tester</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals -->
+    <!-- Application Structure Plan: A task-oriented dashboard using weekly tabs to prevent overwhelming the user. Each week contains expandable daily cards with interactive checklists. A dynamic progress chart provides visual feedback and motivation. This structure turns a static document into an engaging, guided journey, which is ideal for a user who is anxious about coding. It focuses on one day at a time, making the overall goal feel more achievable. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Weekly/Daily schedule -> Goal: Organize content -> Viz: Tabs & Accordion Cards -> Interaction: Click to switch weeks/expand days -> Justification: Breaks down a large amount of text into manageable, non-overwhelming chunks.
+        - Report Info: Daily tasks -> Goal: Track completion -> Viz: HTML Checkboxes -> Interaction: Click to check off -> Justification: Provides a tangible sense of accomplishment and progress.
+        - Report Info: Overall progress -> Goal: Motivate user -> Viz: Donut Chart (Chart.js) -> Interaction: Updates automatically on task completion -> Justification: A powerful visual motivator that clearly shows how far the user has come.
+        - Report Info: Key technical terms -> Goal: Inform -> Viz: Modal Window -> Interaction: Click a button to open -> Justification: Provides on-demand help without cluttering the main interface.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        .tab-active {
+            background-color: #0d9488; /* teal-600 */
+            color: white;
+            border-color: #0d9488; /* teal-600 */
+        }
+        .tab-inactive {
+            background-color: white;
+            color: #334155; /* slate-700 */
+            border-color: #cbd5e1; /* slate-300 */
+        }
+        .day-card-header {
+            transition: background-color 0.2s ease-in-out;
+        }
+        .day-card-header.expanded {
+             background-color: #f0fdfa; /* teal-50 */
+             border-left-color: #0d9488; /* teal-600 */
+        }
+        .task-list label:hover {
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .task-list input[type="checkbox"]:checked + span {
+            text-decoration: line-through;
+            color: #64748b; /* slate-500 */
+        }
+        .day-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .day-content.expanded {
+            max-height: 1500px; /* Adjust as needed */
+        }
+        .progress-container {
+            width: 200px;
+            height: 200px;
+        }
+        @media (max-width: 768px) {
+            .progress-container {
+                width: 150px;
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-900">Your Journey to Automation Tester</h1>
+            <p class="mt-4 text-lg text-slate-600 max-w-3xl mx-auto">A step-by-step plan to help you overcome your fears and build confidence in coding. You can do this!</p>
+        </header>
+
+        <main>
+            <div class="lg:grid lg:grid-cols-3 lg:gap-8">
+                <div class="lg:col-span-2">
+                    <!-- Weekly Tabs -->
+                    <nav class="flex justify-center md:justify-start space-x-2 md:space-x-4 mb-6" id="week-tabs">
+                        <!-- Tabs will be rendered here by JS -->
+                    </nav>
+
+                    <!-- Daily Plan -->
+                    <div id="plan-content">
+                        <!-- Plan content will be rendered here by JS -->
+                    </div>
+                </div>
+
+                <!-- Progress & Tips Sidebar -->
+                <aside class="mt-10 lg:mt-0">
+                    <div class="sticky top-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-xl font-bold text-center text-slate-800 mb-4">Your Progress</h3>
+                        <div class="flex justify-center items-center progress-container mx-auto">
+                            <canvas id="progressChart"></canvas>
+                        </div>
+                        <div id="progress-text" class="text-center mt-4 font-semibold text-slate-700"></div>
+                        
+                        <hr class="my-6">
+
+                        <h3 class="text-xl font-bold text-slate-800 mb-3">Tips for Success</h3>
+                        <ul class="space-y-2 text-slate-600 text-sm list-disc list-inside">
+                            <li>**Consistency is key.** A little bit every day is better than a lot once a week.</li>
+                            <li>**Embrace errors.** They are your best teachers. Google every error message.</li>
+                            <li>**Don't get stuck.** If you're on one problem for over an hour, take a break or move on.</li>
+                            <li>**Celebrate small wins!** Every script that runs is a victory.</li>
+                            <li>**Focus on FlowHCM.** Always relate what you learn back to your company's product.</li>
+                        </ul>
+                         <button id="openModalBtn" class="mt-6 w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-4 rounded-lg transition-colors">
+                            View Key Concepts
+                        </button>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Key Concepts -->
+    <div id="keyConceptsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-slate-900">Key Concepts Glossary</h2>
+                <button id="closeModalBtn" class="text-slate-500 hover:text-slate-800 text-2xl">&times;</button>
+            </div>
+            <div class="space-y-4 text-slate-700">
+                <div>
+                    <h4 class="font-semibold text-slate-800">JDK (Java Development Kit)</h4>
+                    <p class="text-sm">The essential toolkit for developing Java applications. It includes the compiler (to turn your code into something the computer understands) and the JRE (Java Runtime Environment) to run it.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-800">IDE (Integrated Development Environment)</h4>
+                    <p class="text-sm">A software application that provides comprehensive facilities to computer programmers for software development. IntelliJ IDEA or Eclipse are like a super-powered text editor for code.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-800">Maven</h4>
+                    <p class="text-sm">A build automation tool used primarily for Java projects. It simplifies the process of managing project dependencies (like Selenium or TestNG) and building the project.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-800">Selenium WebDriver</h4>
+                    <p class="text-sm">A tool that allows you to automate web browsers. It provides a programming interface to control browser actions like clicking, typing, and navigating.</p>
+                </div>
+                 <div>
+                    <h4 class="font-semibold text-slate-800">Locators</h4>
+                    <p class="text-sm">The strategy used to find an element on a web page. Examples include finding an element by its unique `ID`, `name`, `class`, `XPath`, or `CSS Selector`.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-800">TestNG</h4>
+                    <p class="text-sm">A testing framework for Java. It provides features like test annotations (`@Test`), grouping, and data-driven testing that make organizing and running your automation scripts much easier.</p>
+                </div>
+                 <div>
+                    <h4 class="font-semibold text-slate-800">Waits (Explicit & Implicit)</h4>
+                    <p class="text-sm">Commands to make your script pause. **Explicit Waits** are smarter; they wait for a specific condition to be met (e.g., an element is clickable) before proceeding. This is crucial for handling modern, dynamic websites.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-800">POM (Page Object Model)</h4>
+                    <p class="text-sm">A design pattern that makes your test automation code more maintainable and readable. It involves creating a separate "Page Class" for each page of your application to store its elements and interactions.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scheduleData = [
+            // Week 1
+            { week: 1, day: 1, title: 'Understand the Landscape', tasks: ['Watch videos on "What is Automation Testing?"', 'Watch an "Introduction to Selenium" video', 'Watch a basic "What is Java?" video', 'Self-reflection: Write down your biggest fears about coding.'] },
+            { week: 1, day: 2, title: 'Setting Up Your Workbench', tasks: ['Install Java Development Kit (JDK)', 'Install IntelliJ IDEA Community Edition (or Eclipse)', 'Run your first "Hello World" program from a copied snippet.'] },
+            { week: 1, day: 3, title: 'Understanding Variables', tasks: ['Learn `int`, `String`, and `boolean` variables.', 'Practice by writing small programs to store and print your name, age, etc.'] },
+            { week: 1, day: 4, title: 'Making Decisions (If/Else)', tasks: ['Learn how `if/else` statements work.', 'Practice by writing a program to check if a number is greater than 10.'] },
+            { week: 1, day: 5, title: 'Repeating Actions (Loops)', tasks: ['Learn how `for` loops work.', 'Practice by printing "Hello" 5 times.'] },
+            { week: 1, day: 6, title: 'Organizing Instructions (Methods)', tasks: ['Learn how to create and call simple methods.', 'Practice by creating a `greet()` method.'] },
+            { week: 1, day: 7, title: 'Rest and Review!', tasks: ['No new learning. Revisit any confusing concepts from the week.'] },
+            // Week 2
+            { week: 2, day: 8, title: 'Your First Selenium Project', tasks: ['Create a new Maven project in your IDE.', 'Add Selenium and TestNG dependencies to `pom.xml`.', 'Download ChromeDriver.'] },
+            { week: 2, day: 9, title: 'Opening FlowHCM!', tasks: ['Write a script to open Chrome, navigate to FlowHCM, and close the browser.', 'Practice troubleshooting any errors that occur.'] },
+            { week: 2, day: 10, title: 'Finding Elements - The Spy Glass!', tasks: ['Learn to use browser developer tools ("Inspect Element").', 'Understand `ID`, `Name`, and `ClassName` locators.', 'Practice finding elements on the FlowHCM login page.'] },
+            { week: 2, day: 11, title: 'Typing and Clicking!', tasks: ['Learn `sendKeys()` and `click()` commands.', 'Write a script to automate logging into FlowHCM.'] },
+            { week: 2, day: 12, title: 'Verifying Success (Assertions)', tasks: ['Learn about TestNG and the `@Test` annotation.', 'Use `Assert.assertTrue()` or `Assert.assertEquals()` to verify a successful login.'] },
+            { week: 2, day: 13, title: 'More Locators (XPath/CSS)', tasks: ['Learn the basics of `XPath` and `CSS Selector` locators.', 'Practice finding login elements using these new strategies.'] },
+            { week: 2, day: 14, title: 'Rest and Experiment!', tasks: ['Revisit your login script. Try to improve it or use different locators.'] },
+            // Week 3
+            { week: 3, day: 15, title: 'Handling Dynamic Pages (Waits)', tasks: ['Understand why waits are necessary.', 'Learn about `Explicit Waits` (`WebDriverWait`) and how to use them.', 'Apply explicit waits to your FlowHCM login script to make it more stable.'] },
+            { week: 3, day: 16, title: 'Page Object Model (POM)', tasks: ['Understand the concept and benefits of POM.', 'Create a `LoginPage.java` class for FlowHCM.', 'Move all login page locators and actions into the new class.'] },
+            { week: 3, day: 17, title: 'Expanding POM', tasks: ['Create a `DashboardPage.java` class.', 'Identify elements on the dashboard and add them to the class.', 'Make your `login()` method return a `DashboardPage` object.'] },
+            { week: 3, day: 18, title: 'Data-Driven Testing', tasks: ['Learn about TestNG`s `@DataProvider` annotation.', 'Modify your login test to accept multiple usernames/passwords from a data provider.'] },
+            { week: 3, day: 19, title: 'Basic Reporting & Review', tasks: ['Use `System.out.println()` to add status messages to your tests.', 'Review all your code for readability and clarity.', 'Plan the next small module you could automate.'] },
+            { week: 3, day: 20, title: 'Present Progress & Plan Next Steps', tasks: ['Prepare to demonstrate your working login script.', 'Explain the benefits of the POM structure you created.', 'Propose the next logical module for automation.'] },
+            { week: 3, day: 21, title: 'Rest and Celebrate!', tasks: ["You've completed the foundational 3 weeks! Take a break and be proud of your progress."] },
+        ];
+
+        let progressChart;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const weekTabsContainer = document.getElementById('week-tabs');
+            const planContentContainer = document.getElementById('plan-content');
+            
+            const totalWeeks = 3;
+            let completedTasks = loadProgress();
+            
+            function renderTabs() {
+                weekTabsContainer.innerHTML = '';
+                for (let i = 1; i <= totalWeeks; i++) {
+                    const tab = document.createElement('button');
+                    tab.textContent = `Week ${i}`;
+                    tab.className = 'px-4 py-2 text-sm md:text-base font-semibold border rounded-lg transition-colors';
+                    tab.classList.add(i === 1 ? 'tab-active' : 'tab-inactive');
+                    tab.dataset.week = i;
+                    tab.addEventListener('click', () => {
+                        document.querySelectorAll('#week-tabs button').forEach(b => {
+                            b.classList.remove('tab-active');
+                            b.classList.add('tab-inactive');
+                        });
+                        tab.classList.add('tab-active');
+                        tab.classList.remove('tab-inactive');
+                        renderPlanForWeek(i);
+                    });
+                    weekTabsContainer.appendChild(tab);
+                }
+            }
+
+            function renderPlanForWeek(weekNumber) {
+                planContentContainer.innerHTML = '';
+                const weekData = scheduleData.filter(d => d.week === weekNumber);
+                
+                const weekContainer = document.createElement('div');
+                weekContainer.className = 'space-y-3';
+
+                weekData.forEach(day => {
+                    const dayCard = document.createElement('div');
+                    dayCard.className = 'bg-white border border-slate-200 rounded-lg shadow-sm';
+
+                    const dayHeader = document.createElement('div');
+                    dayHeader.className = 'day-card-header p-4 cursor-pointer flex justify-between items-center border-l-4 border-transparent';
+                    dayHeader.innerHTML = `
+                        <div class="flex items-center">
+                            <span class="bg-teal-100 text-teal-700 text-xs font-bold mr-3 px-2.5 py-0.5 rounded-full">DAY ${day.day}</span>
+                            <h4 class="font-bold text-slate-800">${day.title}</h4>
+                        </div>
+                        <span class="text-teal-600 font-bold text-xl transform transition-transform duration-300">&#x25BC;</span>
+                    `;
+
+                    const dayContent = document.createElement('div');
+                    dayContent.className = 'day-content px-4 pb-4';
+                    
+                    const taskList = document.createElement('ul');
+                    taskList.className = 'task-list space-y-2 mt-2';
+                    day.tasks.forEach((task, index) => {
+                        const taskId = `w${day.week}d${day.day}t${index}`;
+                        const li = document.createElement('li');
+                        li.innerHTML = `
+                            <label for="${taskId}" class="flex items-center p-2 rounded-md cursor-pointer transition-colors">
+                                <input type="checkbox" id="${taskId}" class="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500 mr-3" ${completedTasks.includes(taskId) ? 'checked' : ''}>
+                                <span class="text-slate-700">${task}</span>
+                            </label>
+                        `;
+                        taskList.appendChild(li);
+                    });
+                    dayContent.appendChild(taskList);
+                    
+                    dayCard.appendChild(dayHeader);
+                    dayCard.appendChild(dayContent);
+                    weekContainer.appendChild(dayCard);
+
+                    dayHeader.addEventListener('click', () => {
+                        const isExpanded = dayContent.classList.contains('expanded');
+                        document.querySelectorAll('.day-content.expanded').forEach(el => {
+                            el.classList.remove('expanded');
+                            el.previousElementSibling.classList.remove('expanded');
+                            el.previousElementSibling.querySelector('span:last-child').style.transform = 'rotate(0deg)';
+                        });
+                        if (!isExpanded) {
+                            dayContent.classList.add('expanded');
+                            dayHeader.classList.add('expanded');
+                            dayHeader.querySelector('span:last-child').style.transform = 'rotate(180deg)';
+                        }
+                    });
+                });
+                planContentContainer.appendChild(weekContainer);
+            }
+
+            function handleProgressUpdate(event) {
+                if (event.target.type === 'checkbox') {
+                    const taskId = event.target.id;
+                    if (event.target.checked) {
+                        if (!completedTasks.includes(taskId)) {
+                            completedTasks.push(taskId);
+                        }
+                    } else {
+                        completedTasks = completedTasks.filter(id => id !== taskId);
+                    }
+                    saveProgress();
+                    updateProgressChart();
+                }
+            }
+
+            function saveProgress() {
+                localStorage.setItem('automationJourneyProgress', JSON.stringify(completedTasks));
+            }
+
+            function loadProgress() {
+                const saved = localStorage.getItem('automationJourneyProgress');
+                return saved ? JSON.parse(saved) : [];
+            }
+            
+            function initChart() {
+                const ctx = document.getElementById('progressChart').getContext('2d');
+                progressChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed', 'Remaining'],
+                        datasets: [{
+                            data: [0, scheduleData.flatMap(d => d.tasks).length],
+                            backgroundColor: ['#14b8a6', '#f1f5f9'], // teal-500, slate-100
+                            borderColor: ['#ffffff'],
+                            borderWidth: 2,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                enabled: false
+                            }
+                        }
+                    }
+                });
+                updateProgressChart();
+            }
+
+            function updateProgressChart() {
+                const totalTasks = scheduleData.flatMap(d => d.tasks).length;
+                const numCompleted = completedTasks.length;
+                const numRemaining = totalTasks - numCompleted;
+                const percentage = totalTasks > 0 ? Math.round((numCompleted / totalTasks) * 100) : 0;
+
+                progressChart.data.datasets[0].data[0] = numCompleted;
+                progressChart.data.datasets[0].data[1] = numRemaining;
+                progressChart.update();
+                
+                const progressText = document.getElementById('progress-text');
+                progressText.innerHTML = `<span class="text-3xl font-bold text-teal-600">${percentage}%</span><br>Complete`;
+            }
+
+            // Modal Logic
+            const modal = document.getElementById('keyConceptsModal');
+            const openBtn = document.getElementById('openModalBtn');
+            const closeBtn = document.getElementById('closeModalBtn');
+
+            openBtn.onclick = () => modal.style.display = 'flex';
+            closeBtn.onclick = () => modal.style.display = 'none';
+            window.onclick = (event) => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            }
+
+            // Initial Render
+            renderTabs();
+            renderPlanForWeek(1);
+            initChart();
+            planContentContainer.addEventListener('change', handleProgressUpdate);
+        });
+    </script>
+</body>
+</html>
